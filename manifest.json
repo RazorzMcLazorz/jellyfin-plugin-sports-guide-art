@@ -8,6 +8,14 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.1.0.0",
+        "changelog": "## 1.1.0 (2026-11-28)\n\nRequires Jellyfin 12.4 or later.\n\n### Features\n\n- **Recordings get art too.** A Live TV recording with no poster gets the art the plugin saw for that game in the guide, or a generated matchup image if there was none. The images are saved onto the recording, so they stay after the cache is cleaned. This runs on every fill and about two minutes after a new recording appears in the library. Art already on a recording is never replaced. The one exception is a landscape \"poster\" that Jellyfin grabbed from the video frame. New setting: **Give recordings without a poster art** (on by default).\n- **New look for generated images.** Matchup images now match the style IPTV sports guides use: both team colors split on a diagonal, team and league logos on white rounded tiles, and condensed team names (Bebas Neue, bundled). Posters are 1000\u00d71500 and landscapes are 1920\u00d71080. League logos come from ESPN for the NHL, NBA, NFL, MLB, WNBA and MLS. Existing generated guide art is redrawn in the new style on the next run.\n\n### Other\n\n- Plugin catalog image and a shorter catalog description.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/RazorzMcLazorz/jellyfin-plugin-sports-guide-art/releases/download/v1.1.0/sports-guide-art_1.1.0.0.zip",
+        "checksum": "0e9f73153147a862db7d2645b859cf11",
+        "timestamp": "2026-11-28T21:25:55Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "## 1.0.0 (2026-11-24)\n\nFirst release. Requires Jellyfin 12.4 or later.\n\n### Features\n\n- Fills Live TV programs that have no art. It tries the same title on the same channel first, so `Upcoming:`, `Pregame:` and `Postgame:` slots get the game's poster, thumbnail and backdrop. Then it tries the same title on any channel, then art remembered from earlier guide refreshes.\n- Generates a matchup poster (2:3) and landscape image (16:9) for \"Team A vs Team B\" titles that have no art anywhere, with team logos and colors.\n- Team logos come from ESPN (on by default, with a league list you can edit) or TheSportsDB (optional, takes your API key). You choose which is tried first.\n- Every copied image, generated image and logo is cached under the server's data folder, so art survives guide refreshes and provider URL changes. Unused files are deleted after 30 days, and you can change that.\n- Runs automatically after every Refresh Guide, at startup, and every 6 hours. A **Fill sports guide art** task appears under Scheduled Tasks.\n- Settings page: title prefixes to ignore, matching options, channel filters, logo sources, cache retention, and **Save and run now**.\n- Never replaces art your provider supplies. A generated image is swapped for real art once real art appears.",
         "targetAbi": "12.4.0.0",
