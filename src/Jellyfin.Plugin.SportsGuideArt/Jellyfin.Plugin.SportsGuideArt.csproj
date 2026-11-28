@@ -26,6 +26,8 @@
     <InternalsVisibleTo Include="Jellyfin.Plugin.SportsGuideArt.Tests" />
     <None Remove="Configuration\configPage.html" />
     <EmbeddedResource Include="Configuration\configPage.html" />
+    <EmbeddedResource Include="Imaging\Fonts\BebasNeue-Regular.ttf" LogicalName="Jellyfin.Plugin.SportsGuideArt.Imaging.Fonts.BebasNeue-Regular.ttf" />
+    <None Include="Imaging\Fonts\OFL.txt" />
   </ItemGroup>
 
 </Project>

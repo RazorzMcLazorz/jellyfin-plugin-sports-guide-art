@@ -48,6 +48,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether matchup images are generated when nothing matches.</summary>
     public bool GenerateMatchupImages { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether Live TV recordings without a poster are filled too.</summary>
+    public bool FillRecordings { get; set; } = true;
+
     /// <summary>Gets or sets a value indicating whether ESPN is used for team logos.</summary>
     public bool UseEspn { get; set; } = true;
 

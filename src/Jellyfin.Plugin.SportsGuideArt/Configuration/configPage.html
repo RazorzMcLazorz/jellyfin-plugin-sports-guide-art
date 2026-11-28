@@ -20,7 +20,7 @@
                 <form id="SportsGuideArtConfigForm">
                     <div class="verticalSection">
                         <h2 class="sectionTitle">Sports Guide Art</h2>
-                        <p>Fills Live TV programs that have no art. It tries, in order: the same title on the same channel, the same title on another channel, art remembered from earlier guide refreshes, then a generated matchup image.</p>
+                        <p>Fills Live TV programs that have no art. It tries, in order: the same title on the same channel, the same title on another channel, art remembered from earlier guide refreshes, then a generated matchup image. Recordings without a poster get the art remembered for their game, or a generated matchup image.</p>
                     </div>
 
                     <h3 class="sectionTitle">Matching</h3>
@@ -96,6 +96,15 @@
                         </select>
                     </div>
 
+                    <h3 class="sectionTitle">Recordings</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="FillRecordings" type="checkbox" is="emby-checkbox" />
+                            <span>Give recordings without a poster art too</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Uses the art remembered for the game, otherwise a generated matchup image. Runs with every fill and a couple of minutes after each new recording. Art already on a recording is never replaced.</div>
+                    </div>
+
                     <h3 class="sectionTitle">Running and cache</h3>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
@@ -124,7 +133,7 @@
                 var taskKey = 'SportsGuideArtFill';
                 var page = document.querySelector('#SportsGuideArtConfigPage');
                 var checkboxes = ['StripTrailingBrackets', 'MatchSameChannel', 'MatchTitleAcrossGuide', 'UseRememberedArt',
-                    'GenerateMatchupImages', 'UseEspn', 'UseTheSportsDb', 'RunAfterGuideRefresh'];
+                    'GenerateMatchupImages', 'FillRecordings', 'UseEspn', 'UseTheSportsDb', 'RunAfterGuideRefresh'];
 
                 function lines(id) {
                     return page.querySelector('#' + id).value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
