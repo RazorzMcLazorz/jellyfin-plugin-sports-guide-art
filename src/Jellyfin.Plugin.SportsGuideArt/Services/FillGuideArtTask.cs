@@ -13,14 +13,17 @@ public sealed class FillGuideArtTask : IScheduledTask
     public const string TaskKey = "SportsGuideArtFill";
 
     private readonly GuideArtFiller _filler;
+    private readonly RecordingArtFiller _recordings;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FillGuideArtTask"/> class.
     /// </summary>
-    /// <param name="filler">The filler.</param>
-    public FillGuideArtTask(GuideArtFiller filler)
+    /// <param name="filler">The guide filler.</param>
+    /// <param name="recordings">The recordings filler.</param>
+    public FillGuideArtTask(GuideArtFiller filler, RecordingArtFiller recordings)
     {
         _filler = filler;
+        _recordings = recordings;
     }
 
     /// <inheritdoc />
@@ -30,14 +33,19 @@ public sealed class FillGuideArtTask : IScheduledTask
     public string Key => TaskKey;
 
     /// <inheritdoc />
-    public string Description => "Fills Live TV programs that have no art from matching programs, remembered art, or generated matchup images.";
+    public string Description => "Fills Live TV programs and recordings that have no art from matching programs, remembered art, or generated matchup images.";
 
     /// <inheritdoc />
     public string Category => "Live TV";
 
     /// <inheritdoc />
-    public Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
-        => _filler.RunAsync(progress, cancellationToken);
+    public async Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
+    {
+        var guide = new Progress<double>(p => progress.Report(p * 0.9));
+        await _filler.RunAsync(guide, cancellationToken).ConfigureAwait(false);
+        await _recordings.RunAsync(cancellationToken).ConfigureAwait(false);
+        progress.Report(100);
+    }
 
     /// <inheritdoc />
     public IEnumerable<TaskTriggerInfo> GetDefaultTriggers()

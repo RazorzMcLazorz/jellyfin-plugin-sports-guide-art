@@ -8,7 +8,6 @@ using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.SportsGuideArt.Caching;
 using Jellyfin.Plugin.SportsGuideArt.Configuration;
 using Jellyfin.Plugin.SportsGuideArt.Imaging;
-using Jellyfin.Plugin.SportsGuideArt.Logos;
 using Jellyfin.Plugin.SportsGuideArt.Matching;
 using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Entities;
@@ -36,8 +35,7 @@ public sealed class GuideArtFiller : IDisposable
     private readonly ILibraryManager _libraryManager;
     private readonly ImageCache _cache;
     private readonly ArtIndex _index;
-    private readonly TeamResolver _teams;
-    private readonly MatchupImageRenderer _renderer;
+    private readonly MatchupArtGenerator _generator;
     private readonly ILogger<GuideArtFiller> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -47,22 +45,19 @@ public sealed class GuideArtFiller : IDisposable
     /// <param name="libraryManager">Library manager.</param>
     /// <param name="cache">Image cache.</param>
     /// <param name="index">Art index.</param>
-    /// <param name="teams">Team resolver.</param>
-    /// <param name="renderer">Matchup renderer.</param>
+    /// <param name="generator">Matchup art generator.</param>
     /// <param name="logger">Logger.</param>
     public GuideArtFiller(
         ILibraryManager libraryManager,
         ImageCache cache,
         ArtIndex index,
-        TeamResolver teams,
-        MatchupImageRenderer renderer,
+        MatchupArtGenerator generator,
         ILogger<GuideArtFiller> logger)
     {
         _libraryManager = libraryManager;
         _cache = cache;
         _index = index;
-        _teams = teams;
-        _renderer = renderer;
+        _generator = generator;
         _logger = logger;
     }
 
@@ -257,82 +252,10 @@ public sealed class GuideArtFiller : IDisposable
         return result;
     }
 
-    private async Task<IReadOnlyDictionary<ArtKind, string>> GenerateAsync(LiveTvProgram program, TitleNormalizer normalizer, CancellationToken cancellationToken)
+    private Task<IReadOnlyDictionary<ArtKind, string>> GenerateAsync(LiveTvProgram program, TitleNormalizer normalizer, CancellationToken cancellationToken)
     {
-        if (!normalizer.TryParseMatchup(program.Name, out var firstName, out var secondName))
-        {
-            return new Dictionary<ArtKind, string>();
-        }
-
         var hints = (program.Genres ?? []).Concat(program.Tags ?? []).Where(h => !string.IsNullOrWhiteSpace(h)).ToList();
-        var first = await ResolveSideAsync(firstName, hints, cancellationToken).ConfigureAwait(false);
-        var second = await ResolveSideAsync(secondName, hints, cancellationToken).ConfigureAwait(false);
-        var caption = first.League ?? second.League;
-
-        var id = ImageCache.Hash(string.Join(
-            '|',
-            MatchupImageRenderer.Version,
-            first.Side.Name,
-            first.Side.LogoPath,
-            first.Side.Color,
-            second.Side.Name,
-            second.Side.LogoPath,
-            second.Side.Color,
-            caption));
-
-        var poster = Path.Combine(_cache.GeneratedDir, id + ".poster.png");
-        var landscape = Path.Combine(_cache.GeneratedDir, id + ".landscape.png");
-        if (!File.Exists(poster))
-        {
-            await ImageCache.WriteAsync(_cache.GeneratedDir, Path.GetFileName(poster), _renderer.RenderPoster(first.Side, second.Side, caption), cancellationToken)
-                .ConfigureAwait(false);
-        }
-        else
-        {
-            ImageCache.Touch(poster);
-        }
-
-        if (!File.Exists(landscape))
-        {
-            await ImageCache.WriteAsync(_cache.GeneratedDir, Path.GetFileName(landscape), _renderer.RenderLandscape(first.Side, second.Side, caption), cancellationToken)
-                .ConfigureAwait(false);
-        }
-        else
-        {
-            ImageCache.Touch(landscape);
-        }
-
-        return new Dictionary<ArtKind, string>
-        {
-            [ArtKind.Primary] = poster,
-            [ArtKind.Thumb] = landscape,
-            [ArtKind.Backdrop] = landscape
-        };
-    }
-
-    private async Task<(MatchupSide Side, string? League)> ResolveSideAsync(string name, IReadOnlyCollection<string> hints, CancellationToken cancellationToken)
-    {
-        var team = await _teams.FindAsync(name, hints, cancellationToken).ConfigureAwait(false);
-        if (team is null)
-        {
-            return (new MatchupSide(name, Abbreviate(name), null, null), null);
-        }
-
-        string? logo = null;
-        if (!string.IsNullOrEmpty(team.LogoUrl))
-        {
-            logo = await _cache.EnsureLocalAsync(team.LogoUrl, _cache.LogosDir, cancellationToken).ConfigureAwait(false);
-        }
-
-        return (new MatchupSide(team.Name, team.Abbreviation, logo, MatchupImageRenderer.PickColor(team.Color, team.AltColor)), team.League);
-    }
-
-    private static string Abbreviate(string name)
-    {
-        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return words.Length > 1
-            ? string.Concat(words.Take(3).Select(w => char.ToUpperInvariant(w[0])))
-            : name[..Math.Min(3, name.Length)].ToUpperInvariant();
+        return _generator.GenerateAsync(program.Name, hints, normalizer, cancellationToken);
     }
 
     private void Apply(LiveTvProgram program, IReadOnlyDictionary<ArtKind, string> files, bool generated)

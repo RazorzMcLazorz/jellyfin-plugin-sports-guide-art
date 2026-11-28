@@ -2,7 +2,7 @@
 
 ![Sports Guide Art](assets/logo.png)
 
-A Jellyfin plugin that fills missing Live TV guide art for sports programs.
+A Jellyfin plugin that fills missing Live TV guide art for sports programs, and gives sports recordings the same art.
 
 Many IPTV guides only attach a poster to the game itself. The slots around it, such as `Upcoming: Anaheim Ducks vs Utah Mammoth`, `Pregame: …` and `Postgame: …`, have no art, so most Live TV cards are blank for most of the day. This plugin finds those programs and gives them art.
 
@@ -13,13 +13,22 @@ For every guide program with no poster, it tries these in order:
 1. **Same channel:** a program on the same channel with the same title, once prefixes like `Upcoming:` are removed. This is the game's own poster.
 2. **Same title anywhere:** the same title on another channel.
 3. **Remembered art:** art the plugin saw for that title in an earlier guide refresh. This covers `Postgame:` slots after the game has left the guide.
-4. **Generated matchup image:** for titles like `Team A vs Team B` (also `v`, `@` and `at`), it draws a poster and a landscape image with both team logos and colors.
+4. **Generated matchup image:** for titles like `Team A vs Team B` (also `v`, `@` and `at`), it draws a poster and a landscape image in the style IPTV sports guides use: both team colors split on a diagonal, team and league logos on white rounded tiles, and condensed team names.
 
 It never replaces art your provider supplied. A generated image is swapped for real art as soon as matching real art appears.
 
 | Poster | Landscape |
 | --- | --- |
-| Generated 600×900 for the program poster | Generated 1280×720 for thumbnails and backdrops |
+| Generated 1000×1500 for the program poster | Generated 1920×1080 for thumbnails and backdrops |
+
+## Recordings
+
+Recordings of games often end up with no poster, for example when the guide had no art while the game was on. The plugin gives every Live TV recording without a poster:
+
+1. **Remembered art:** the provider art it saw for that game in the guide.
+2. **Generated matchup image:** otherwise, the same generated poster and landscape image as guide programs.
+
+The images are saved onto the recording itself, so they stay after the cache is pruned. Art already on a recording is never replaced, except a landscape "poster" that Jellyfin grabbed from the video frame. Recordings are filled on every run, and a couple of minutes after a new recording appears in the library.
 
 ## Team logos
 
@@ -54,6 +63,7 @@ Requires Jellyfin 12.4 or later.
 | Same channel / same title / remembered art | On |
 | Only these channels | All channels |
 | Generate matchup images | On |
+| Give recordings without a poster art | On |
 | ESPN / ESPN leagues | On / NHL, NBA, NFL, MLB, WNBA, MLS, college football and basketball |
 | TheSportsDB / API key | Off / `123` |
 | Try first | ESPN |
@@ -76,6 +86,8 @@ To install a build by hand, copy `Jellyfin.Plugin.SportsGuideArt.dll` into `<con
 `main` is staging and `production` is what's released. Fast-forward `production` from `main`, then push a `vX.Y.Z` tag on `production`. The release workflow tests and builds the plugin, attaches the zip to a GitHub release (notes from `releases/X.Y.Z.md` when present), and adds the version to `manifest.json` on the `gh-pages` branch.
 
 ## Notes
+
+Generated images use [Bebas Neue](https://github.com/dharmatype/Bebas-Neue) (SIL Open Font License 1.1, bundled with its license in `Imaging/Fonts`). League logos come from ESPN for the NHL, NBA, NFL, MLB, WNBA and MLS; other leagues get their name in the league tile.
 
 Team names, logos and colors belong to their owners. ESPN's team API is public but undocumented and may change. TheSportsDB data is provided under its own terms. This project is not affiliated with Jellyfin, ESPN, TheSportsDB, or any league.
 

@@ -20,7 +20,10 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<TheSportsDbTeamLookup>();
         serviceCollection.AddSingleton<TeamResolver>();
         serviceCollection.AddSingleton<MatchupImageRenderer>();
+        serviceCollection.AddSingleton<MatchupArtGenerator>();
         serviceCollection.AddSingleton<GuideArtFiller>();
+        serviceCollection.AddSingleton<RecordingArtFiller>();
         serviceCollection.AddHostedService<GuideRefreshListener>();
+        serviceCollection.AddHostedService<RecordingListener>();
     }
 }

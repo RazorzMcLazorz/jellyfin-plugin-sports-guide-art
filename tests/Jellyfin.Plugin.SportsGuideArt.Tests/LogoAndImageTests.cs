@@ -104,18 +104,72 @@ public class ImageTests
         var renderer = new MatchupImageRenderer();
         var first = new MatchupSide("Anaheim Ducks", "ANA", logo, "fc4c02");
         var second = new MatchupSide("Utah Mammoth", "UTA", null, null);
+        var league = new LeagueBadge("NHL", null);
 
-        using var poster = SKBitmap.Decode(renderer.RenderPoster(first, second, "NHL"));
-        using var landscape = SKBitmap.Decode(renderer.RenderLandscape(first, second, null));
+        using var poster = SKBitmap.Decode(renderer.RenderPoster(first, second, league));
+        using var landscape = SKBitmap.Decode(renderer.RenderLandscape(first, second, new LeagueBadge(null, logo)));
 
-        Assert.Equal((600, 900), (poster.Width, poster.Height));
-        Assert.Equal((1280, 720), (landscape.Width, landscape.Height));
+        Assert.Equal((1000, 1500), (poster.Width, poster.Height));
+        Assert.Equal((1920, 1080), (landscape.Width, landscape.Height));
+
+        // The logo tile is white and the first team's half is a muted orange.
+        Assert.Equal(SKColors.White, poster.GetPixel(500, 200));
+        var half = poster.GetPixel(40, 300);
+        Assert.True(half.Red > half.Blue + 60, $"expected an orange half, got {half}");
 
         var outDir = Environment.GetEnvironmentVariable("SGA_RENDER_OUT");
         if (!string.IsNullOrEmpty(outDir))
         {
-            File.WriteAllBytes(Path.Combine(outDir, "poster.png"), renderer.RenderPoster(first, second, "NHL"));
-            File.WriteAllBytes(Path.Combine(outDir, "landscape.png"), renderer.RenderLandscape(first, second, "NHL"));
+            var espnLogos = Environment.GetEnvironmentVariable("SGA_RENDER_LOGOS");
+            if (!string.IsNullOrEmpty(espnLogos))
+            {
+                first = first with { LogoPath = Path.Combine(espnLogos, "ana.png") };
+                second = new MatchupSide("Utah Mammoth", "UTA", Path.Combine(espnLogos, "utah.png"), "7ab2e1");
+                league = new LeagueBadge("NHL", Path.Combine(espnLogos, "nhl.png"));
+            }
+
+            File.WriteAllBytes(Path.Combine(outDir, "poster.png"), renderer.RenderPoster(first, second, league));
+            File.WriteAllBytes(Path.Combine(outDir, "landscape.png"), renderer.RenderLandscape(first, second, league));
         }
+    }
+}
+
+public class RecordingTests
+{
+    private static readonly IReadOnlyList<string> Folders = ["/config/data/livetv/recordings"];
+
+    [Fact]
+    public void Recognizes_videos_inside_the_recording_folders()
+    {
+        var recording = new MediaBrowser.Controller.Entities.Movies.Movie
+        {
+            Path = "/config/data/livetv/recordings/Anaheim Ducks vs Utah Mammoth/Anaheim Ducks vs Utah Mammoth 2026_11_21_18_00_00.ts"
+        };
+        var movie = new MediaBrowser.Controller.Entities.Movies.Movie { Path = "/media/Movies/Heat (1995)/Heat.mkv" };
+        var lookalike = new MediaBrowser.Controller.Entities.Movies.Movie { Path = "/config/data/livetv/recordings-old/a.ts" };
+
+        Assert.True(Jellyfin.Plugin.SportsGuideArt.Services.RecordingArtFiller.IsRecording(recording, Folders));
+        Assert.False(Jellyfin.Plugin.SportsGuideArt.Services.RecordingArtFiller.IsRecording(movie, Folders));
+        Assert.False(Jellyfin.Plugin.SportsGuideArt.Services.RecordingArtFiller.IsRecording(lookalike, Folders));
+    }
+
+    [Theory]
+    [InlineData(640, 360, true)]
+    [InlineData(1000, 1500, false)]
+    [InlineData(0, 0, false)]
+    public void Landscape_primary_images_are_frame_grabs(int width, int height, bool frameGrab)
+    {
+        var image = new MediaBrowser.Controller.Entities.ItemImageInfo { Path = "/x/poster.jpg", Width = width, Height = height };
+        Assert.Equal(frameGrab, Jellyfin.Plugin.SportsGuideArt.Services.RecordingArtFiller.IsFrameGrab(image));
+    }
+
+    [Theory]
+    [InlineData("NHL", "https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png")]
+    [InlineData(" mls ", "https://a.espncdn.com/i/teamlogos/leagues/500/mls.png")]
+    [InlineData("NCAAF", null)]
+    [InlineData(null, null)]
+    public void Maps_leagues_to_espn_logos(string? league, string? expected)
+    {
+        Assert.Equal(expected, MatchupArtGenerator.LeagueLogoUrl(league));
     }
 }
